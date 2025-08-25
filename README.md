@@ -1,6 +1,3 @@
-# OFX Backend Coding Test
-The OFX platform allows users to make and manage payments anywhere in the world. Some of the OFX clients use this capability as a baseline to build bespoke products in their respective places via our API.
-  
 The code provided to you provides the skeleton for a payments API, with some of the critical functionality missing. In this task you'll complete the API and add in additional endpoints to support a better experience for API users.
 
 The code is a reflection of our real stack, using API Gateway, AWS Lambda and DynamoDB, however **the tests and the handler code can be run locally**.
@@ -31,4 +28,5 @@ The `listPayments` endpoint allows callers to get a list of all payments they've
   
 Update the API so that users can fetch a list of payments by currency.
   
+
 **Hint**: DynamoDB allows you to add `FilterExpressions` to your queries in order to narrow down your search results. You can find out more about those expressions in the DynamoDB documentation.

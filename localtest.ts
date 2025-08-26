@@ -1,9 +1,13 @@
-import { getPayment, createPayment } from './src/lib/payments';
+import { APIGatewayProxyEvent } from 'aws-lambda';
+import { handler as getPayment } from './src/getPayment';
+import { handler as createPayment } from './src/createPayment'
 
 async function testGetPayment() {
     try {
         console.log('Calling getPayment with ID: 123');
-        const payment = await getPayment('e0aba724-0e20-4c50-b71c-6b71e78b41e0');
+        const payment = await getPayment({
+            pathParameters: { id: '5eef0718-13ea-48e9-ba44-d3e55e3ec687' }
+        } as unknown as APIGatewayProxyEvent);
         console.log('Result:', payment);
     } catch (error) {
         console.error('Error:', error);
@@ -17,8 +21,11 @@ async function testCreatePayment() {
             amount: 1500,
             currency: 'USD'
         };
-        const paymentId = await createPayment(paymentInput);
-        console.log('Created payment with ID:', paymentId);
+        const result = await createPayment({
+            body: JSON.stringify(paymentInput)
+        } as unknown as APIGatewayProxyEvent);
+        console.log('Response status:', result.statusCode);
+        console.log('Response body:', result.body);
     } catch (error) {
         console.error('Error creating payment:', error);
     }

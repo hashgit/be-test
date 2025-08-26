@@ -1,5 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import { Cors, LambdaIntegration, RestApi } from 'aws-cdk-lib/aws-apigateway';
+import { Cors, GatewayResponse, JsonSchemaType, LambdaIntegration, Model, RequestValidator, ResponseType, RestApi } from 'aws-cdk-lib/aws-apigateway';
 import { AttributeType, Table } from 'aws-cdk-lib/aws-dynamodb';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
@@ -25,10 +25,44 @@ export class BeTestStack extends cdk.Stack {
         const paymentsResource = paymentsApi.root.addResource('payments');
         const specificPaymentResource = paymentsResource.addResource('{id}');
 
+        // Request validation model
+        const paymentInputModel = new Model(this, 'PaymentInputModel', {
+            restApi: paymentsApi,
+            modelName: 'PaymentInput',
+            contentType: 'application/json',
+            schema: {
+                type: JsonSchemaType.OBJECT,
+                properties: {
+                    amount: {
+                        type: JsonSchemaType.NUMBER,
+                        minimum: 0.01
+                    },
+                    currency: {
+                        type: JsonSchemaType.STRING,
+                        pattern: '^[A-Z]{3}$'
+                    }
+                },
+                required: ['amount', 'currency'],
+                additionalProperties: false
+            }
+        });
+
+        // Request validator
+        const requestValidator = new RequestValidator(this, 'PaymentRequestValidator', {
+            restApi: paymentsApi,
+            validateRequestBody: true,
+            validateRequestParameters: false,
+        });
+
         // Functions
         const createPaymentFunction = this.createLambda('createPayment', 'src/createPayment.ts');
         paymentsTable.grantWriteData(createPaymentFunction);
-        paymentsResource.addMethod('POST', new LambdaIntegration(createPaymentFunction));
+        paymentsResource.addMethod('POST', new LambdaIntegration(createPaymentFunction), {
+            requestValidator: requestValidator,
+            requestModels: {
+                'application/json': paymentInputModel
+            }
+        });
 
         const getPaymentFunction = this.createLambda('getPayment', 'src/getPayment.ts');
         paymentsTable.grantReadData(getPaymentFunction);
@@ -37,6 +71,19 @@ export class BeTestStack extends cdk.Stack {
         const listPaymentsFunction = this.createLambda('listPayments', 'src/listPayments.ts');
         paymentsTable.grantReadData(listPaymentsFunction);
         paymentsResource.addMethod('GET', new LambdaIntegration(listPaymentsFunction));
+
+        // Custom gateway response for validation errors
+        new GatewayResponse(this, 'BadRequestBodyResponse', {
+            restApi: paymentsApi,
+            type: ResponseType.BAD_REQUEST_BODY,
+            statusCode: '422',
+            responseHeaders: {
+                'Content-Type': "'application/json'"
+            },
+            templates: {
+                'application/json': '{"error": "Validation failed", "message": "$context.error.validationErrorString"}'
+            }
+        });
     }
 
     createLambda = (name: string, path: string) => {

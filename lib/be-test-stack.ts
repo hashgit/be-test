@@ -1,6 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import { Cors, GatewayResponse, JsonSchemaType, LambdaIntegration, Model, RequestValidator, ResponseType, RestApi } from 'aws-cdk-lib/aws-apigateway';
 import { AttributeType, Table } from 'aws-cdk-lib/aws-dynamodb';
+import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
@@ -13,6 +14,13 @@ export class BeTestStack extends cdk.Stack {
         const paymentsTable = new Table(this, 'PaymentsTable', {
             tableName: 'PaymentsTable',
             partitionKey: { name: 'paymentId', type: AttributeType.STRING },
+        });
+
+        // Add GSI for currency-based queries
+        paymentsTable.addGlobalSecondaryIndex({
+            indexName: 'CurrencyIndex',
+            partitionKey: { name: 'currency', type: AttributeType.STRING },
+            sortKey: { name: 'paymentId', type: AttributeType.STRING },
         });
 
         // API
@@ -70,6 +78,13 @@ export class BeTestStack extends cdk.Stack {
 
         const listPaymentsFunction = this.createLambda('listPayments', 'src/listPayments.ts');
         paymentsTable.grantReadData(listPaymentsFunction);
+        
+        // Grant explicit permissions to query the GSI
+        listPaymentsFunction.addToRolePolicy(new PolicyStatement({
+            actions: ['dynamodb:Query'],
+            resources: [`${paymentsTable.tableArn}/index/*`],
+        }));
+        
         paymentsResource.addMethod('GET', new LambdaIntegration(listPaymentsFunction));
 
         // Custom gateway response for validation errors

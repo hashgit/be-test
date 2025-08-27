@@ -1,6 +1,7 @@
 import { APIGatewayProxyEvent } from 'aws-lambda';
 import { handler as getPayment } from './src/getPayment';
 import { handler as createPayment } from './src/createPayment'
+import { handler as listPayments } from './src/listPayments';
 
 async function testGetPayment() {
     try {
@@ -31,9 +32,21 @@ async function testCreatePayment() {
     }
 }
 
+async function testListPayments(currency: string) {
+    try {
+        console.log(`Listing payments for currency: ${currency}`);
+        const result = await listPayments({ queryStringParameters: { currency } } as unknown as APIGatewayProxyEvent);
+        console.log('Response status:', result.statusCode);
+        console.log('Response body:', result.body);
+    } catch (error) {
+        console.error('Error listing payments:', error);
+    }
+}
+
 async function runTests() {
     // await testCreatePayment();
-    await testGetPayment();
+    // await testGetPayment();
+    await testListPayments('USD');
 }
 
 runTests();

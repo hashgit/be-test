@@ -11,7 +11,7 @@
         "cdk": "cdk",
         "deploy": "cdk deploy --require-approval=never",
         "localtest": "ts-node localtest.ts",
-        "clean": "rm -rf ./*.js && rm -fr ./*.d.ts && rm -fr ./src/*.js && rm -fr ./src/*.d.ts && rm -fr ./cdk.out && rm -fr ./src/lib/*.js && rm -fr ./src/lib/*.d.ts"
+        "clean": "rm -fr ./*.d.ts && rm -fr ./src/*.js && rm -fr ./src/*.d.ts && rm -fr ./cdk.out && rm -fr ./src/lib/*.js && rm -fr ./src/lib/*.d.ts && rm -fr ./test/*.js && rm -fr ./test/*.d.ts && rm -fr ./lib/*.js && rm -fr ./lib/*.d.ts"
     },
     "devDependencies": {
         "@types/jest": "29.5.12",

@@ -9,19 +9,34 @@ The API handler for `getPayment` simply goes to the database to retrieve a payme
   
 Implement the handler so that the test now passes.
 
+# Answer
+Received payment ID in the request and passed it over to the library to retrieve the payment from Dynamodb
+
 ## Question 2
 The handler for `createPayment` allows users to enter a new payment into the database. In the current implementation, users get to choose their own ID for the payment. Unfortunately this can lead users to selecting values that aren't unique, creating problems when trying to store the results.
 
 Update the `createPayment` handler so that is generates its own unique ID when called, and returns that ID to the user when completed.
 
+# Answer
+Added uuid package inside the library to generate a new ID everytime. The input does not contain an ID field anymore.
+
 ## Question 3
 The endpoint `getPayment` allows users to request any payment based on a given ID. However, sometimes a user will send a request with no match.
 
-Update `getPayment` so that if a matching payment is not found in the database, it returns a `HTTP 404` response to the caller. 
+Update `getPayment` so that if a matching payment is not found in the database, it returns a `HTTP 404` response to the caller.
+
+# Answer
+The library returns NULL if payment by the ID is not found. In that case, the lambda handler returns a 404.
+
 ## Question 4
 When the `createPayment` endpoint is called, it's currently accepting any input sent to it by the user. This could lead to invalid or bad data being stored in our database.
   
 Update `createPayment` so that the request is validated before it's stored in the database. You should return a `HTTP 422` error to the caller if they provide you with data that isn't acceptable.
+
+# Answer
+Added validation at the lambda handler level using the Zod library. I have also added input structure at the API Gateway to validate the external requests.
+
+In this case, the Zod validation is probably redundant because lambda will be called by the API Gateway only but we never know so I decided to keep both validations.
   
 ## Question 5
 The `listPayments` endpoint allows callers to get a list of all payments they've submitted to OFX. API users are now asking for the ability to search based on currency. E.g. they want to be able to find a list of all SGD payments submitted to OFX.
@@ -30,3 +45,7 @@ Update the API so that users can fetch a list of payments by currency.
   
 
 **Hint**: DynamoDB allows you to add `FilterExpressions` to your queries in order to narrow down your search results. You can find out more about those expressions in the DynamoDB documentation.
+
+# Answer
+Added another index on the DynamoDB table which can fetch by the currency. I think this is a better approach than filter expression because filter can be slow since it reads all the records and then filter them.
+
